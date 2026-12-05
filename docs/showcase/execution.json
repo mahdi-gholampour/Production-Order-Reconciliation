@@ -1,0 +1,155 @@
+{
+  "browser": "159.0.8154.6",
+  "runs": [
+    {
+      "width": 1280,
+      "checks": [
+        "four CLI imports",
+        "two queue violations and thresholds",
+        "A eligible",
+        "B approval control disabled",
+        "MES B1 and A1 lineage",
+        "A accepted v1",
+        "B absent from export",
+        "browser download byte-identical to CLI"
+      ],
+      "export_sha256": "b88fded4fb4eaffe11c54a549dbef1849b34240490e01e60c8f091966dcda764",
+      "receipts": [
+        {
+          "file": "reconciliation/fixtures/A/erp_order_lines.v1.csv",
+          "sha256": "d8a6088b39847beb437d13936210a4ec5dbf3cfa03611b0b8438f3a3610e4bed",
+          "receipt": [
+            {
+              "outcome": "applied",
+              "receipt": 1,
+              "rule": null
+            }
+          ]
+        },
+        {
+          "file": "reconciliation/fixtures/B/erp_order_lines.v1.csv",
+          "sha256": "d66ba83c2e3c3c34748d97f97e1999af5249c5e46d632b6ef65998fc4fec3a68",
+          "receipt": [
+            {
+              "outcome": "applied",
+              "receipt": 2,
+              "rule": null
+            }
+          ]
+        },
+        {
+          "file": "reconciliation/fixtures/A/mes_events.v1.jsonl",
+          "sha256": "4936f09a7677ddbbe0f08355db44f6a1a0d8ef4f91531d30db0b708edff52c34",
+          "receipt": [
+            {
+              "outcome": "applied",
+              "receipt": 3,
+              "rule": null
+            },
+            {
+              "outcome": "applied",
+              "receipt": 4,
+              "rule": null
+            },
+            {
+              "outcome": "applied",
+              "receipt": 5,
+              "rule": null
+            }
+          ]
+        },
+        {
+          "file": "reconciliation/fixtures/B/mes_events.v1.jsonl",
+          "sha256": "50822ce74589be788f3907d126689c141bf97a0794645896a2f5bb1b4f2d8183",
+          "receipt": [
+            {
+              "outcome": "applied",
+              "receipt": 6,
+              "rule": null
+            },
+            {
+              "outcome": "applied",
+              "receipt": 7,
+              "rule": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "checks": [
+        "four CLI imports",
+        "two queue violations and thresholds",
+        "A eligible",
+        "B approval control disabled",
+        "MES B1 and A1 lineage",
+        "A accepted v1",
+        "B absent from export",
+        "browser download byte-identical to CLI"
+      ],
+      "export_sha256": "5a2e75140d3728f61a40e630dc41bd48e213529b15176fe60fe6fe9cbcfb8938",
+      "receipts": [
+        {
+          "file": "reconciliation/fixtures/A/erp_order_lines.v1.csv",
+          "sha256": "d8a6088b39847beb437d13936210a4ec5dbf3cfa03611b0b8438f3a3610e4bed",
+          "receipt": [
+            {
+              "outcome": "applied",
+              "receipt": 1,
+              "rule": null
+            }
+          ]
+        },
+        {
+          "file": "reconciliation/fixtures/B/erp_order_lines.v1.csv",
+          "sha256": "d66ba83c2e3c3c34748d97f97e1999af5249c5e46d632b6ef65998fc4fec3a68",
+          "receipt": [
+            {
+              "outcome": "applied",
+              "receipt": 2,
+              "rule": null
+            }
+          ]
+        },
+        {
+          "file": "reconciliation/fixtures/A/mes_events.v1.jsonl",
+          "sha256": "4936f09a7677ddbbe0f08355db44f6a1a0d8ef4f91531d30db0b708edff52c34",
+          "receipt": [
+            {
+              "outcome": "applied",
+              "receipt": 3,
+              "rule": null
+            },
+            {
+              "outcome": "applied",
+              "receipt": 4,
+              "rule": null
+            },
+            {
+              "outcome": "applied",
+              "receipt": 5,
+              "rule": null
+            }
+          ]
+        },
+        {
+          "file": "reconciliation/fixtures/B/mes_events.v1.jsonl",
+          "sha256": "50822ce74589be788f3907d126689c141bf97a0794645896a2f5bb1b4f2d8183",
+          "receipt": [
+            {
+              "outcome": "applied",
+              "receipt": 6,
+              "rule": null
+            },
+            {
+              "outcome": "applied",
+              "receipt": 7,
+              "rule": null
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
