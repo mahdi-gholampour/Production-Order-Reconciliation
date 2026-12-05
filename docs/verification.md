@@ -42,3 +42,16 @@ The four defects were reproduced against `fd5a3d774662f1034ced51a42752d2fdbc1600
 | X2 | Correction rejects evidence from another line, batch, event type or revision without a state change. Matching replacements and the documented invalid-line corrections succeed. Ambiguous or insufficient identity requires an eligible discard. |
 | X3 | The CLI quarantines a 131,073-digit CSV field. The independent next row is applied with a valid header and receives a controlled quarantine when the header is invalid. |
 | X4 | The receipt back link returns HTTP 200 for both the Exceptions fallback and an existing order. |
+
+## ERP corrective-evidence re-audit
+
+On audited commit `87f6495933bd184165919ecb3abf7274f7cefc62`, the reported wrong-product case returned HTTP 303 for line 20 and recorded it as the correction for line 10. The focused tests reported six failures and three passes on that commit. The revised suite passed all 86 tests, including the original 77 and both Chromium viewports.
+
+| ERP identity case | Verified outcome |
+| --- | --- |
+| Known line with wrong product, material, period or line count | The authority is the established revision-1 roster. The line-20 receipt cannot correct line 10, including when both lines have identical product and material. A later applied same-line receipt with valid roster attributes succeeds. |
+| Staged receipt rejected during baseline activation or because the staged roster is full | Review uses the established roster and preserves the known line. An earlier sibling receipt is ineligible as evidence. |
+| Line absent from the authoritative roster | A later applied receipt can correct the line identifier within the same site, order and revision. |
+| Different order or revision, or missing authoritative roster | Correction is rejected. An eligible excluded receipt can still be discarded when its authoritative identity is unavailable. |
+
+The web regression covers the real review POST returning HTTP 409 with the case still in review, then succeeding with the correct receipt. Rejected commands preserve the case and transitions, candidate generation, settlement history, historical bytes and current export. A successful command records only the matching corrective receipt.

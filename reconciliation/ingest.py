@@ -76,9 +76,20 @@ def _reject_plan(db, plan, rule, detail, now):
     _reject(db, plan["receipt"], rule, detail, [link], now, int(plan["revision"]))
 
 
-def _same_roster(plan, baseline):
-    return baseline and all(plan[field] == baseline[field]
-                            for field in ("period", "line_count", "product", "material"))
+ERP_ROSTER_FIELDS = {
+    "period": "period",
+    "line_count": "line_count",
+    "product_id": "product",
+    "material_id": "material",
+}
+
+
+def erp_roster_fields(payload):
+    return {column: str(payload[field]) for field, column in ERP_ROSTER_FIELDS.items()}
+
+
+def erp_roster_mismatches(plan, baseline):
+    return {field for field, column in ERP_ROSTER_FIELDS.items() if plan[column] != baseline[column]}
 
 
 def _activate(db, key, revision, now):
@@ -102,7 +113,8 @@ def _activate(db, key, revision, now):
             key,
         ).fetchall()
         for plan in staged:
-            if not _same_roster(plan, baseline.get(plan["line"])):
+            original = baseline.get(plan["line"])
+            if original is None or erp_roster_mismatches(plan, original):
                 _reject_plan(db, plan, "ERP_ROSTER_MISMATCH",
                              "Later ERP revisions must retain the original line roster, product, material and period.", now)
     return activated
@@ -114,15 +126,12 @@ def _erp(db, p, normalized, seq, now):
     db.execute("INSERT OR IGNORE INTO orders(site,order_id) VALUES(?,?)", key)
     active = int(order_row(db, key)["revision"])
     roster = plans_at(db, key, revision)
-    new = {
-        "period": p["period"], "line_count": str(p["line_count"]),
-        "product": p["product_id"], "material": p["material_id"],
-    }
+    new = erp_roster_fields(p)
     if any(plan["line"] == p["line_id"] for plan in roster):
         raise InvalidSource("DUPLICATE_ERP_LINE", "A different source already supplies this ERP line and revision.")
     if active:
         original = next((row for row in plans_at(db, key, 1) if row["line"] == p["line_id"]), None)
-        if not _same_roster(new, original):
+        if original is None or erp_roster_mismatches(new, original):
             raise InvalidSource("ERP_ROSTER_MISMATCH",
                                 "Later ERP revisions must retain the original line roster, product, material and period.")
     if roster and any(roster[0][field] != new[field] for field in ("period", "line_count")):

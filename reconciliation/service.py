@@ -11,9 +11,9 @@ from .cases import (
     ACKNOWLEDGMENTS, ROLES, cases_for, get_case, quantity_observation,
     resolution_options, touch, transition,
 )
-from .ingest import ingest_record
+from .ingest import erp_roster_fields, erp_roster_mismatches, ingest_record
 from .projection import (
-    INPUT_VARIANCE, QUANTITY_RULES, candidate, order_row,
+    INPUT_VARIANCE, QUANTITY_RULES, candidate, order_row, plans_at,
     settled_rows, within_bounds,
 )
 from .repository import ReconciliationError, Repository
@@ -96,6 +96,33 @@ def _replacement_identity(target, observations):
     return {}
 
 
+def _roster_replacement_changes(db, target, original, replacement):
+    key = original["site_id"], original["order_id"]
+    order = order_row(db, key)
+    if not order or int(order["revision"]) < 1:
+        raise ReconciliationError("The authoritative ERP roster has not been established for this order.")
+    roster = {plan["line"]: plan for plan in plans_at(db, key, 1)}
+    old_line = original["line_id"]
+    new_line = replacement["line_id"]
+    if old_line in roster and new_line != old_line:
+        raise ReconciliationError("The corrective source must match line_id.")
+    baseline = roster.get(new_line)
+    if baseline is None:
+        raise ReconciliationError("The corrective source must reference a line in the authoritative ERP roster.")
+
+    if target["source"] == "MES":
+        return {"line_id", "product_id", "material_id"} if old_line not in roster else set()
+    if not target["canonical"]:
+        raise ReconciliationError("The excluded ERP receipt lacks the original roster attributes.")
+    if erp_roster_mismatches(erp_roster_fields(replacement), baseline):
+        raise ReconciliationError("The corrective ERP source must match the authoritative roster attributes.")
+    rejected = erp_roster_fields(json.loads(target["canonical"]))
+    allowed = erp_roster_mismatches(rejected, baseline)
+    if old_line not in roster:
+        allowed.add("line_id")
+    return allowed
+
+
 def _replacement_resolution(db, target, evidence, observations):
     if (not evidence or evidence["outcome"] != "applied" or evidence["source"] != target["source"]
             or evidence["seq"] <= target["seq"]):
@@ -113,7 +140,6 @@ def _replacement_resolution(db, target, evidence, observations):
         if field in original and original[field] is None:
             raise ReconciliationError(f"The excluded receipt has ambiguous {field} identity.")
     rule = target["rule"]
-    corrected_line = rule in ("UNKNOWN_LINE", "ERP_ROSTER_MISMATCH")
     if "order_revision" not in original:
         # A missing revision can be recovered only from a single prior line revision.
         prior_revisions = db.execute(
@@ -126,7 +152,9 @@ def _replacement_resolution(db, target, evidence, observations):
             raise ReconciliationError("The excluded receipt has insufficient order_revision identity for a validated correction.")
         original["order_revision"] = int(prior_revisions[0]["revision"])
     changeable = {"PRODUCT_MISMATCH": {"product_id"}, "MATERIAL_MISMATCH": {"material_id"}}
-    allowed_changes = {"line_id", "product_id", "material_id"} if corrected_line else changeable.get(rule, set())
+    allowed_changes = changeable.get(rule, set())
+    if (target["source"], rule) in (("ERP", "ERP_ROSTER_MISMATCH"), ("MES", "UNKNOWN_LINE")):
+        allowed_changes = _roster_replacement_changes(db, target, original, replacement)
     for field, value in original.items():
         if value is None or field in allowed_changes:
             continue
