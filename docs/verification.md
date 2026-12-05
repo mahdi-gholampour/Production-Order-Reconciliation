@@ -1,5 +1,7 @@
 # Verification and private audit
 
+[See permanent browser evidence and independent release verification](demo-evidence.md).
+
 ## Reproduce the checks
 
 From the repository root, install [the locked environment](../README.md#run-locally). Run the application and CLI tests with:
