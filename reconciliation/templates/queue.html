@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% from "macros.html" import case_links, observations, sources %}
+{% block title %}Exception queue{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Exception queue</h1>
+  <nav class="tabs" aria-label="Case state">
+    <a href="{{ url_for('queue') }}" {% if filter_state != 'resolved' %}aria-current="page"{% endif %}>Active</a>
+    <a href="{{ url_for('queue', state='resolved') }}" {% if filter_state == 'resolved' %}aria-current="page"{% endif %}>Resolved</a>
+  </nav>
+</div>
+<div class="queue-grid">
+{% for item in items %}
+  <article class="panel">
+    <div class="panel-head"><p class="muted">{{ case_links(item) }}</p><span class="status {{ 'positive' if item.state == 'RESOLVED' else 'caution' }}">{{ item.state | replace('_',' ') }}</span></div>
+    <h2><a href="{{ url_for('case_detail', case_id=item.id) }}">{{ item.rule | replace('_',' ') | lower | capitalize }}</a></h2>
+    <p class="muted">Case {{ item.id }} · {{ actors[item.owner] }}{% if item.revision %} · ERP rev {{ item.revision }}{% endif %}</p>
+    {{ observations(item.observations) }}
+    <details><summary>Source IDs and timestamps</summary>{{ sources(item.sources) }}</details>
+    {% if item.state == 'RESOLVED' %}<p>{{ item.history[-1].reason }}</p>{% endif %}
+    <a class="text-action" href="{{ url_for('case_detail', case_id=item.id) }}">View case {{ item.id }} and review actions</a>
+  </article>
+{% else %}
+  <p class="panel">No {{ 'resolved' if filter_state == 'resolved' else 'active' }} cases.</p>
+{% endfor %}
+</div>
+{% endblock %}

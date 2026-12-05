@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% from "macros.html" import case_links, observations, sources, stamp %}
+{% block title %}Case {{ item.id }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <a class="back" href="{{ url_for('queue') }}">← Exceptions</a>
+  <div class="panel-head"><h1>{{ item.rule | replace('_',' ') | lower | capitalize }}</h1><span class="status {{ 'positive' if item.state == 'RESOLVED' else 'caution' }}">{{ item.state | replace('_',' ') }}</span></div>
+  <p class="muted">Case {{ item.id }} · {{ case_links(item) }}{% if item.revision %} · ERP rev {{ item.revision }}{% endif %}</p>
+</div>
+<div class="order-grid">
+  <div class="stack">
+    <section class="panel">
+      <h2>Observed evidence</h2>
+      <p class="muted">{{ item.rule }} · {{ actors[item.owner] }}</p>
+      {{ observations(item.observations) }}
+      {{ sources(item.sources) }}
+    </section>
+    <section class="panel">
+      <h2>Review history</h2>
+      <ol class="timeline">
+      {% for entry in item.history %}
+        <li>
+          <strong>{{ entry.state | replace('_', ' ') }}</strong> · {{ entry.actor }} · {{ stamp(entry.at) }}
+          <p>{{ entry.reason }}</p>
+          {% if entry.evidence %}
+            <a href="{{ url_for('source_detail', seq=entry.evidence) }}">Corrective or acknowledged receipt {{ entry.evidence }}</a>
+            {{ observations(entry.observations) }}
+          {% endif %}
+        </li>
+      {% endfor %}
+      </ol>
+    </section>
+  </div>
+  <section class="panel">
+    <h2>Review action</h2>
+    <p class="muted">Owner {{ item.owner }} · {{ actors[item.owner] }}</p>
+    {% if item.state != 'RESOLVED' %}
+    <form method="post" action="{{ url_for('review', case_id=item.id) }}">
+      <input type="hidden" name="csrf" value="{{ csrf_token }}">
+      <input type="hidden" name="token" value="{{ item.token }}">
+      <input type="hidden" name="key" value="{{ command_key }}">
+      <label for="actor">Simulated reviewer</label>
+      <select id="actor" name="actor" required><option value="">Select reviewer</option><option>{{ actors[item.owner] }}</option></select>
+      {% if item.state == 'OPEN' %}
+        <input type="hidden" name="action" value="start">
+        <p>Start review to record one of these actions.</p>
+        <ul class="plain">{% for option in item.options %}<li>{{ resolution_labels[option] }}</li>{% endfor %}</ul>
+      {% else %}
+        <label for="action">Corrective action</label>
+        <select id="action" name="action" required>
+          <option value="">Select action</option>
+          {% for option in item.options %}<option value="{{ option }}">{{ resolution_labels[option] }}</option>{% endfor %}
+        </select>
+        <label for="evidence">Evidence receipt</label>
+        <select id="evidence" name="evidence" required>
+          <option value="">Select evidence</option>
+          {% for source in item.evidence_receipts %}
+            <option value="{{ source.seq }}">{{ source.source }}:{{ source.message_id or ('receipt-' ~ source.seq) }} · {{ source.outcome }}</option>
+          {% endfor %}
+        </select>
+      {% endif %}
+      <label for="reason">Decision reason</label>
+      <textarea id="reason" name="reason" rows="3" required></textarea>
+      <button type="submit">{{ 'Start review' if item.state == 'OPEN' else 'Resolve case' }}</button>
+    </form>
+    {% else %}
+      <p>{{ resolution_labels[item.history[-1].action] }}.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

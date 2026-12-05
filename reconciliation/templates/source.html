@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "macros.html" import stamp %}
+{% block title %}Source receipt {{ item.seq }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  {% if item.site and item.order_id %}<a class="back" href="{{ url_for('order_detail', site=item.site, order=item.order_id) }}">← Order {{ item.order_id }}</a>{% else %}<a class="back" href="{{ url_for('queue') }}">← Exceptions</a>{% endif %}
+  <div class="panel-head"><h1>{{ item.source }}:{{ item.message_id or ('receipt-' ~ item.seq) }}</h1><span class="status {{ 'positive' if item.outcome == 'applied' else 'neutral' }}">{{ item.outcome }}</span></div>
+</div>
+<section class="panel stack">
+  <h2>Gateway receipt {{ item.seq }}</h2>
+  <dl class="compact identifiers">
+    <div><dt>Source file</dt><dd>{{ item.file_name }} · record {{ item.line_number }}</dd></div>
+    {% if item.site %}<div><dt>Site / order / line</dt><dd>{{ item.site }} / {{ item.order_id or '—' }} / {{ item.line or '—' }}</dd></div>{% endif %}
+    <div><dt>Occurred</dt><dd>{{ stamp(item.occurred_at) }}</dd></div>
+    <div><dt>Received</dt><dd>{{ stamp(item.received_at) }}</dd></div>
+    {% if item.rule %}<div><dt>Outcome rule</dt><dd>{{ item.rule }}</dd></div>{% endif %}
+    {% if item.replay_of %}<div><dt>Prior attempt</dt><dd><a href="{{ url_for('source_detail', seq=item.replay_of) }}">Receipt {{ item.replay_of }}</a></dd></div>{% endif %}
+    <div><dt>SHA-256</dt><dd class="id">{{ item.digest }}</dd></div>
+  </dl>
+</section>
+<section class="panel lower">
+  <h2>Raw payload</h2>
+  <pre>{{ item.raw }}</pre>
+</section>
+{% if item.canonical is not none %}
+<section class="panel lower">
+  <h2>Canonical payload</h2>
+  <pre>{{ item.canonical }}</pre>
+</section>
+{% endif %}
+{% endblock %}

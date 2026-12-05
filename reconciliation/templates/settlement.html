@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% from "macros.html" import message_link, stamp %}
+{% block title %}Settlement v{{ item.version }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <a class="back" href="{{ url_for('order_detail', site=item.site, order=item.order_id) }}">← Order {{ item.order_id }}</a>
+  <h1>Settlement v{{ item.version }}</h1>
+  <p class="muted">Site {{ item.site }} · Order {{ item.order_id }} · {{ item.period }}</p>
+</div>
+<div class="order-grid">
+  <section class="stack">
+  {% for row in item.rows %}
+    <article class="panel">
+      <h2>Line {{ row.line_id }} · ERP rev {{ row.order_revision }}</h2>
+      <p class="muted">Product {{ row.product_id }} · Material {{ row.material_id }}</p>
+      <dl class="metrics">
+        <div><dt>Planned good</dt><dd>{{ row.planned_good_kg }} kg</dd></div>
+        <div><dt>Planned input</dt><dd>{{ row.planned_input_kg }} kg</dd></div>
+        <div><dt>Good output</dt><dd>{{ row.good_kg }} kg</dd></div>
+        <div><dt>Scrap</dt><dd>{{ row.scrap_kg }} kg</dd></div>
+        <div><dt>Actual consumption</dt><dd>{{ row.consumed_kg }} kg</dd></div>
+      </dl>
+      <ul class="plain lineage">
+        <li><span>ERP plan</span> {{ message_link('ERP', row.erp_message_id) }}</li>
+        <li><span>MES completion</span> {{ message_link('MES', row.mes_line_complete_message_id) }}</li>
+        <li><span>MES batches</span> {% for id in row.mes_batch_message_ids %}{{ message_link('MES', id) }}{% if not loop.last %}, {% endif %}{% endfor %}</li>
+      </ul>
+    </article>
+  {% endfor %}
+  </section>
+  <aside class="panel">
+    <h2>Approval evidence</h2>
+    <dl class="compact identifiers">
+      <div><dt>Approver</dt><dd>{{ item.actor }}</dd></div>
+      <div><dt>Approved</dt><dd>{{ stamp(item.approved_at) }}</dd></div>
+      <div><dt>Decision reason</dt><dd>{{ item.reason }}</dd></div>
+      <div><dt>Decision ID</dt><dd class="id">{{ item.decision_id }}</dd></div>
+      <div><dt>Settlement ID</dt><dd class="id">{{ item.settlement_id }}</dd></div>
+    </dl>
+    <a class="button" href="{{ url_for('settlement_file', site=item.site, order=item.order_id, version=item.version) }}">Download historical file</a>
+  </aside>
+</div>
+{% endblock %}

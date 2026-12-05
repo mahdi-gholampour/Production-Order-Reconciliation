@@ -1,0 +1,46 @@
+{% macro source_link(source) -%}
+  <a class="id" href="{{ url_for('source_detail', seq=source.seq) }}">{{ source.source }}:{{ source.message_id or ('receipt-' ~ source.seq) }}</a>
+{%- endmacro %}
+{% macro message_link(source, message) -%}
+  <a class="id" href="{{ url_for('message_detail', source=source, message=message) }}">{{ source }}:{{ message }}</a>
+{%- endmacro %}
+{% macro stamp(value) -%}
+  {% if value %}<time class="stamp">{{ value }}</time>{% else %}<span class="muted">Unavailable</span>{% endif %}
+{%- endmacro %}
+{% macro sources(items) %}
+  <ul class="source-list">
+    {% for source in items %}
+      <li>
+        {{ source_link(source) }} <span class="muted">{{ source.outcome }}</span>
+        <dl class="timestamps">
+          <div><dt>Occurred</dt><dd>{{ stamp(source.occurred_at) }}</dd></div>
+          <div><dt>Received</dt><dd>{{ stamp(source.received_at) }}</dd></div>
+        </dl>
+      </li>
+    {% endfor %}
+  </ul>
+{% endmacro %}
+{% macro order_status(item) %}
+  {% if item.accepted %}<span class="status positive">Accepted v{{ item.prior.version }}</span>
+  {% elif item.ready %}<span class="status positive">{{ 'Ready for reapproval' if item.prior else 'Ready for approval' }}</span>
+  {% elif item.blockers %}<span class="status caution">Blocked</span>
+  {% else %}<span class="status caution">Awaiting evidence</span>{% endif %}
+{% endmacro %}
+{% macro case_links(item) %}
+  {% for link in item.links %}
+    <a class="id" href="{{ url_for('order_detail', site=link.site, order=link.order_id) }}{% if link.line %}#line-{{ link.line }}{% endif %}">{{ link.site }} / {{ link.order_id }}</a>{% if link.line %} · Line {{ link.line }}{% endif %}{% if not loop.last %}<br>{% endif %}
+  {% else %}
+    Global queue
+  {% endfor %}
+{% endmacro %}
+{% macro observations(details) %}
+  <p>{{ details.detail }}</p>
+  {% if details.plan_grams is defined %}
+    <dl class="metrics">
+      <div><dt>Observed</dt><dd>{{ details.actual_grams | kg }} kg</dd></div>
+      <div><dt>Plan</dt><dd>{{ details.plan_grams | kg }} kg</dd></div>
+      <div><dt>Signed delta</dt><dd>{{ details.delta_grams | signed_kg }} kg</dd></div>
+      <div><dt>Limit</dt><dd>±{{ details.plan_grams | limit_kg(details.limit_percent) }} kg ({{ details.limit_percent }}%)</dd></div>
+    </dl>
+  {% endif %}
+{% endmacro %}
