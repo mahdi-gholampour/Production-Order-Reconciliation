@@ -6,7 +6,7 @@ import tempfile
 from pathlib import Path
 from uuid import uuid4
 
-from .adapters import erp_records, mes_records
+from .adapters import erp_records, mes_records, recover_mes_references, source_identity
 from .cases import (
     ACKNOWLEDGMENTS, ROLES, cases_for, get_case, quantity_observation,
     resolution_options, touch, transition,
@@ -30,9 +30,10 @@ def _receipt(db, seq):
     return db.execute("SELECT * FROM receipts WHERE seq = ?", (seq,)).fetchone()
 
 
-def _inspect_receipt(row):
+def _inspect_receipt(db, row):
     return {
         **dict(row),
+        "order_exists": order_row(db, (row["site"], row["order_id"])) is not None,
         "raw": row["raw"].decode("utf-8", errors="backslashreplace"),
         "canonical": json.dumps(json.loads(row["canonical"]), ensure_ascii=False,
                                 sort_keys=True, indent=2) if row["canonical"] is not None else None,
@@ -85,21 +86,52 @@ def _quantity_resolution(db, item, evidence):
     }
 
 
-def _replacement_resolution(db, target, evidence):
+def _replacement_identity(target, observations):
+    if target["canonical"]:
+        return source_identity(json.loads(target["canonical"]))
+    if "source_identity" in observations:
+        return observations["source_identity"].copy()
+    if target["source"] == "MES":
+        return source_identity(recover_mes_references(target["raw"]))
+    return {}
+
+
+def _replacement_resolution(db, target, evidence, observations):
     if (not evidence or evidence["outcome"] != "applied" or evidence["source"] != target["source"]
             or evidence["seq"] <= target["seq"]):
         raise ReconciliationError("Select a later, validated replacement receipt from the same source.")
-    if target["site"] and target["order_id"] and order_row(db, (target["site"], target["order_id"])):
-        if (evidence["site"], evidence["order_id"]) != (target["site"], target["order_id"]):
-            raise ReconciliationError("The corrective source must reference the same known order.")
-    original = json.loads(target["canonical"]) if target["canonical"] else {}
+    original = _replacement_identity(target, observations)
     replacement = json.loads(evidence["canonical"])
-    if isinstance(original, dict):
-        for field in ("event_type", "batch_id", "order_revision", "line_id"):
-            value = original.get(field)
-            bad_line = field == "line_id" and target["rule"] in ("UNKNOWN_LINE", "ERP_ROSTER_MISMATCH")
-            if value is not None and not bad_line and value != replacement.get(field):
-                raise ReconciliationError(f"The corrective source must match {field}.")
+    coordinates = ("site_id", "order_id", "line_id")
+    if any(not original.get(field) for field in coordinates):
+        raise ReconciliationError("The excluded receipt has insufficient source identity for a validated correction.")
+    if target["source"] == "MES" and not (
+        original.get("batch_id") or original.get("event_type") == "line_complete"
+    ):
+        raise ReconciliationError("The excluded MES receipt lacks a batch or completion identity.")
+    for field in ("order_revision", "fact_revision", "event_type", "batch_id"):
+        if field in original and original[field] is None:
+            raise ReconciliationError(f"The excluded receipt has ambiguous {field} identity.")
+    rule = target["rule"]
+    corrected_line = rule in ("UNKNOWN_LINE", "ERP_ROSTER_MISMATCH")
+    if "order_revision" not in original:
+        # A missing revision can be recovered only from a single prior line revision.
+        prior_revisions = db.execute(
+            """SELECT DISTINCT revision FROM plans
+               WHERE site = ? AND order_id = ? AND line = ? AND receipt < ?
+               LIMIT 2""",
+            (*[original[field] for field in coordinates], target["seq"]),
+        ).fetchall()
+        if len(prior_revisions) != 1:
+            raise ReconciliationError("The excluded receipt has insufficient order_revision identity for a validated correction.")
+        original["order_revision"] = int(prior_revisions[0]["revision"])
+    changeable = {"PRODUCT_MISMATCH": {"product_id"}, "MATERIAL_MISMATCH": {"material_id"}}
+    allowed_changes = {"line_id", "product_id", "material_id"} if corrected_line else changeable.get(rule, set())
+    for field, value in original.items():
+        if value is None or field in allowed_changes:
+            continue
+        if value != replacement.get(field):
+            raise ReconciliationError(f"The corrective source must match {field}.")
     if target["message_id"] == evidence["message_id"]:
         raise ReconciliationError("A replacement must use a fresh source message ID.")
 
@@ -113,7 +145,7 @@ def _resolution(db, item, action, evidence):
     target_seq = item["observations"]["evidence_receipt"]
     target = _receipt(db, target_seq)
     if action == "correct":
-        _replacement_resolution(db, target, evidence)
+        _replacement_resolution(db, target, evidence, item["observations"])
     elif not evidence or evidence["seq"] != target_seq:
         raise ReconciliationError("Select the source receipt identified by this case.")
     elif action == "discard" and target["outcome"] not in ("quarantined", "ineligible"):
@@ -297,7 +329,7 @@ class Reconciliation:
     def source(self, seq):
         with self.repository.transaction() as db:
             row = _receipt(db, seq)
-            return _inspect_receipt(row) if row else None
+            return _inspect_receipt(db, row) if row else None
 
     def source_by_message(self, source, message_id):
         with self.repository.transaction() as db:
@@ -305,7 +337,7 @@ class Reconciliation:
                 """SELECT r.* FROM source_messages s JOIN receipts r ON r.seq = s.receipt
                    WHERE s.source = ? AND s.message_id = ?""", (source, message_id)
             ).fetchone()
-            return _inspect_receipt(row) if row else None
+            return _inspect_receipt(db, row) if row else None
 
     def settlement(self, site, order, version):
         if not _sqlite_id(version):

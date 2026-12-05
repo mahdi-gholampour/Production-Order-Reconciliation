@@ -3,7 +3,7 @@
 {% block title %}Source receipt {{ item.seq }}{% endblock %}
 {% block content %}
 <div class="page-head">
-  {% if item.site and item.order_id %}<a class="back" href="{{ url_for('order_detail', site=item.site, order=item.order_id) }}">← Order {{ item.order_id }}</a>{% else %}<a class="back" href="{{ url_for('queue') }}">← Exceptions</a>{% endif %}
+  {% if item.order_exists %}<a class="back" href="{{ url_for('order_detail', site=item.site, order=item.order_id) }}">← Order {{ item.order_id }}</a>{% else %}<a class="back" href="{{ url_for('queue') }}">← Exceptions</a>{% endif %}
   <div class="panel-head"><h1>{{ item.source }}:{{ item.message_id or ('receipt-' ~ item.seq) }}</h1><span class="status {{ 'positive' if item.outcome == 'applied' else 'neutral' }}">{{ item.outcome }}</span></div>
 </div>
 <section class="panel stack">

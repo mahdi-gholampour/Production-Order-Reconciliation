@@ -2,6 +2,7 @@
 
 import hashlib
 
+from .adapters import source_identity
 from .cases import detect_quantities, open_case, order_keys, touch
 from .projection import active_batches, candidate, completion, latest_approval, order_row, plans_at
 from .validation import InvalidSource, canonical, is_token, time_key, validate
@@ -56,10 +57,12 @@ def _outcome(db, seq, outcome, rule=None):
     db.execute("UPDATE receipts SET outcome = ?, rule = ? WHERE seq = ?", (outcome, rule, seq))
 
 
-def _reject(db, seq, rule, detail, links, now, revision=None):
+def _reject(db, seq, rule, detail, links, now, revision=None, *, identity=None):
     _outcome(db, seq, "quarantined", rule)
-    open_case(db, rule, [seq], links, [seq], revision,
-              {"detail": detail, "evidence_receipt": seq}, now)
+    observations = {"detail": detail, "evidence_receipt": seq}
+    if identity is not None:
+        observations["source_identity"] = identity
+    open_case(db, rule, [seq], links, [seq], revision, observations, now)
 
 
 def _reject_plan(db, plan, rule, detail, now):
@@ -238,7 +241,8 @@ def ingest_record(db, record, now):
     except InvalidSource as error:
         revision = ref.get("order_revision")
         revision = revision if type(revision) is int and revision > 0 else None
-        _reject(db, seq, error.rule, str(error), links, now, revision)
+        _reject(db, seq, error.rule, str(error), links, now, revision,
+                identity=source_identity(ref) if record.error else None)
         touch(db, order_keys(links))
         return {"receipt": seq, "outcome": "quarantined", "rule": error.rule}
 
