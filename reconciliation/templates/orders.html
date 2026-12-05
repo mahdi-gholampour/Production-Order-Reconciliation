@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% from "macros.html" import order_status %}
+{% block title %}Orders{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Orders</h1></div>
+<div class="queue-grid">
+{% for item in orders %}
+  <article class="panel">
+    <div class="panel-head"><h2><a href="{{ url_for('order_detail', site=item.site, order=item.order_id) }}">Order {{ item.order_id }}</a></h2>{{ order_status(item) }}</div>
+    <p class="muted">Site {{ item.site }}{% if item.revision %} · ERP revision {{ item.revision }} · {{ item.lines[0].plan.period }}{% endif %}</p>
+    {% if item.gaps %}<ul class="plain">{% for gap in item.gaps %}<li>{{ gap }}</li>{% endfor %}</ul>{% endif %}
+  </article>
+{% else %}
+  <p class="panel">No ERP orders have been imported.</p>
+{% endfor %}
+</div>
+{% endblock %}

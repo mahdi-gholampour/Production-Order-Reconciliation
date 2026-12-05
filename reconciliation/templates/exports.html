@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Exports{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Exports</h1></div>
+<section class="panel narrow">
+  <h2>Current accepted actuals</h2>
+  <p>Download the synthetic accepted snapshot for an ERP period. Historical files are available in each order’s settlement history.</p>
+  <form method="get" action="{{ url_for('current_file') }}">
+    <label for="period">ERP period (YYYY-MM)</label>
+    <input id="period" name="period" type="text" pattern="[0-9]{4}-(0[1-9]|1[0-2])" value="{{ period }}" required>
+    <button type="submit">Download current file</button>
+  </form>
+</section>
+{% endblock %}

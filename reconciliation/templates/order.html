@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% from "macros.html" import message_link, source_link, stamp, order_status %}
+{% block title %}Order {{ item.order_id }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <a class="back" href="{{ url_for('orders') }}">← Orders</a>
+  <div class="panel-head"><h1>Order {{ item.order_id }}</h1>{{ order_status(item) }}</div>
+  <p class="muted">Site {{ item.site }}{% if item.revision %} · ERP revision {{ item.revision }} · {{ item.lines[0].plan.period }}{% endif %}</p>
+</div>
+<div class="order-grid">
+  <section class="stack" aria-labelledby="candidate">
+    <h2 id="candidate">Current candidate</h2>
+    {% for line in item.lines %}
+    <article class="panel" id="line-{{ line.plan.line }}">
+      <h3>Line {{ line.plan.line }}</h3>
+      <p class="muted">Product {{ line.plan.product }} · Material {{ line.plan.material }}</p>
+      <dl class="metrics">
+        <div><dt>Planned good</dt><dd>{{ line.plan.good | kg }} kg</dd></div>
+        <div><dt>Planned input</dt><dd>{{ line.plan.input | kg }} kg</dd></div>
+        <div><dt>Good output</dt><dd>{{ line.good | kg }}{% if line.good is not none %} kg{% endif %}</dd></div>
+        <div><dt>Scrap</dt><dd>{{ line.scrap | kg }}{% if line.scrap is not none %} kg{% endif %}</dd></div>
+        <div><dt>Actual consumption</dt><dd>{{ line.consumed | kg }}{% if line.consumed is not none %} kg{% endif %}</dd></div>
+      </dl>
+      <dl class="rules">
+        <div><dt>Good output delta</dt><dd>{{ line.good_delta | signed_kg }}{% if line.good_delta is not none %} kg{% endif %} <span>±{{ line.plan.good | limit_kg(2) }} kg limit</span></dd></div>
+        <div><dt>Consumption delta</dt><dd>{{ line.input_delta | signed_kg }}{% if line.input_delta is not none %} kg{% endif %} <span>±{{ line.plan.input | limit_kg(3) }} kg limit</span></dd></div>
+      </dl>
+      <ul class="plain lineage">
+        <li><span>ERP plan</span> <a class="id" href="{{ url_for('source_detail', seq=line.plan.receipt) }}">ERP:{{ line.plan.message_id }}</a></li>
+        <li><span>MES completion</span> {% if line.close %}{{ source_link(line.close) }}{% else %}Awaiting close{% endif %}</li>
+        <li><span>Eligible batches</span>
+        {% for batch in line.batches %}<a class="id" href="{{ url_for('source_detail', seq=batch.receipt) }}">MES:{{ batch.message_id }}</a>{% if not loop.last %}, {% endif %}{% else %}Awaiting batch evidence{% endfor %}</li>
+        {% if line.excluded %}<li><span>Ineligible batches</span>
+        {% for batch in line.excluded %}<a class="id" href="{{ url_for('source_detail', seq=batch.receipt) }}">MES:{{ batch.message_id }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</li>{% endif %}
+      </ul>
+    </article>
+    {% else %}
+      <p class="panel">The first ERP roster is incomplete.</p>
+    {% endfor %}
+  </section>
+  <aside class="stack">
+    <section class="panel" aria-labelledby="approval">
+      <h2 id="approval">Settlement decision</h2>
+      {% if item.gaps %}<ul class="plain hold" id="approval-hold">{% for gap in item.gaps %}<li>{{ gap }}</li>{% endfor %}</ul>{% endif %}
+      {% if item.prior and not item.accepted %}<p class="notice error">Withheld from the current export. Historical settlement v{{ item.prior.version }} remains available.</p>{% endif %}
+      {% if item.accepted %}
+        <p>Included in the current export.</p>
+        <p>{{ item.prior.actor }} approved v{{ item.prior.version }}.</p>
+        <p>{{ item.prior.reason }}</p>
+        <a href="{{ url_for('exports', period=item.prior.period) }}">Get the current period export</a>
+      {% else %}
+        <form method="post" action="{{ url_for('approve', site=item.site, order=item.order_id) }}">
+          <input type="hidden" name="csrf" value="{{ csrf_token }}">
+          <input type="hidden" name="generation" value="{{ item.generation }}">
+          <input type="hidden" name="key" value="{{ command_key }}">
+          <label for="actor">Simulated approver</label>
+          <select id="actor" name="actor" required><option value="">Select supervisor</option><option>{{ actors.Settlement }}</option></select>
+          <label for="reason">Decision reason</label>
+          <textarea id="reason" name="reason" rows="3" required></textarea>
+          <button type="submit" {% if not item.ready %}disabled aria-describedby="approval-hold"{% endif %}>Approve settlement</button>
+        </form>
+      {% endif %}
+    </section>
+    {% if item.prior %}
+    <section class="panel" aria-labelledby="prior">
+      <h2 id="prior">{{ 'Accepted' if item.accepted else 'Prior accepted' }} settlement v{{ item.prior.version }}</h2>
+      {% for row in item.prior_rows %}
+      <h3>Line {{ row.line_id }} · ERP rev {{ row.order_revision }}</h3>
+      <dl class="compact">
+        <div><dt>Planned good</dt><dd>{{ row.planned_good_kg }} kg</dd></div>
+        <div><dt>Planned input</dt><dd>{{ row.planned_input_kg }} kg</dd></div>
+        <div><dt>Good output</dt><dd>{{ row.good_kg }} kg</dd></div>
+        <div><dt>Scrap</dt><dd>{{ row.scrap_kg }} kg</dd></div>
+        <div><dt>Actual consumption</dt><dd>{{ row.consumed_kg }} kg</dd></div>
+      </dl>
+      {% endfor %}
+      <a href="{{ url_for('settlement_detail', site=item.site, order=item.order_id, version=item.prior.version) }}">View accepted evidence and decision</a>
+    </section>
+    {% endif %}
+    <section class="panel" aria-labelledby="cases">
+      <h2 id="cases">Review cases</h2>
+      <ul class="plain">
+      {% for case in item.cases %}
+        <li><a href="{{ url_for('case_detail', case_id=case.id) }}">Case {{ case.id }} · {{ case.rule | replace('_',' ') | lower }}</a> <span class="muted">({{ case.state | replace('_',' ') }})</span></li>
+      {% else %}<li>No linked cases.</li>{% endfor %}
+      </ul>
+    </section>
+  </aside>
+</div>
+<section class="panel lower" aria-labelledby="source-history">
+  <h2 id="source-history">Source records</h2>
+  <ul class="record-list">
+  {% for source in item.receipts %}
+    <li>{{ source_link(source) }} <span>{{ source.outcome }}{% if source.rule %} · {{ source.rule }}{% endif %}</span><span>Occurred {{ stamp(source.occurred_at) }}</span><span>Received {{ stamp(source.received_at) }}</span></li>
+  {% else %}<li>No receipts.</li>{% endfor %}
+  </ul>
+</section>
+<section class="panel lower" aria-labelledby="settlement-history">
+  <h2 id="settlement-history">Settlement history</h2>
+  <ul class="plain">
+  {% for settlement in item.settlements %}
+    <li><a href="{{ url_for('settlement_detail', site=item.site, order=item.order_id, version=settlement.version) }}">Settlement v{{ settlement.version }}</a> · {{ stamp(settlement.approved_at) }} · {{ settlement.actor }}</li>
+  {% else %}<li>No decisions recorded.</li>{% endfor %}
+  </ul>
+</section>
+{% endblock %}

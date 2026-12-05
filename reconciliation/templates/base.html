@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% endblock %} · Production Order Reconciliation</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="masthead">
+    <div class="shell masthead-inner">
+      <a class="brand" href="{{ url_for('queue') }}">Production Order Reconciliation</a>
+      <nav aria-label="Primary">
+        <a href="{{ url_for('queue') }}" {% if request.endpoint in ['queue', 'case_detail', 'review'] %}aria-current="page"{% endif %}>Exceptions</a>
+        <a href="{{ url_for('orders') }}" {% if request.endpoint in ['orders', 'order_detail', 'approve', 'settlement_detail'] %}aria-current="page"{% endif %}>Orders</a>
+        <a href="{{ url_for('exports') }}" {% if request.endpoint in ['exports', 'current_file'] %}aria-current="page"{% endif %}>Exports</a>
+      </nav>
+    </div>
+  </header>
+  <main class="shell" id="main">
+    {% for message in get_flashed_messages() %}<p class="notice success" role="status">{{ message }}</p>{% endfor %}
+    {% if error %}<p class="notice error" role="alert">{{ error }}</p>{% endif %}
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="shell footer">Synthetic data, evidence and policy · {{ rule_version }}</footer>
+</body>
+</html>

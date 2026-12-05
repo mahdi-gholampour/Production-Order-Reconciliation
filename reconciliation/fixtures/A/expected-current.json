@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "export_kind": "current",
+  "period": "2026-11",
+  "rows": [{
+    "site_id": "S1", "order_id": "A", "line_id": "10",
+    "product_id": "TIN-01", "material_id": "COIL-01",
+    "order_revision": 1, "settlement_id": "<persisted settlement ID>",
+    "settlement_version": 1, "rule_version": "steel-demo-v1", "unit": "kg",
+    "planned_good_kg": "1000.000", "planned_input_kg": "1050.000",
+    "good_kg": "985.000", "scrap_kg": "30.000", "consumed_kg": "1040.000",
+    "approved_at": "2026-11-18T08:40:00Z", "decision_id": "<persisted decision ID>",
+    "erp_message_id": "ERP-A-1-10", "mes_line_complete_message_id": "A-CLOSE",
+    "mes_batch_message_ids": ["A1", "A2"]
+  }]
+}

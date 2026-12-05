@@ -1,0 +1,2 @@
+schema_version,source,message_id,site_id,order_id,line_id,order_revision,line_count,period,product_id,material_id,planned_good_value,planned_good_unit,planned_input_value,planned_input_unit,occurred_at
+1,ERP,ERP-B-1-10,S1,B,10,1,1,2026-11,TIN-01,COIL-01,1,tonne,1.050,tonne,2026-11-18T07:50:00Z

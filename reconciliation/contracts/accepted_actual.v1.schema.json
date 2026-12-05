@@ -1,0 +1,143 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Accepted production actuals v1 file",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "export_kind": {
+      "enum": [
+        "current",
+        "historical_settlement"
+      ]
+    },
+    "period": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$"
+    },
+    "rows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "site_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+          },
+          "order_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+          },
+          "line_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+          },
+          "product_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+          },
+          "material_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+          },
+          "order_revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "settlement_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+          },
+          "settlement_version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "rule_version": {
+            "const": "steel-demo-v1"
+          },
+          "unit": {
+            "const": "kg"
+          },
+          "planned_good_kg": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]*)\\.[0-9]{3}$"
+          },
+          "planned_input_kg": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]*)\\.[0-9]{3}$"
+          },
+          "good_kg": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]*)\\.[0-9]{3}$"
+          },
+          "scrap_kg": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]*)\\.[0-9]{3}$"
+          },
+          "consumed_kg": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]*)\\.[0-9]{3}$"
+          },
+          "approved_at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?Z$"
+          },
+          "decision_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+          },
+          "erp_message_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+          },
+          "mes_line_complete_message_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+          },
+          "mes_batch_message_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "site_id",
+          "order_id",
+          "line_id",
+          "product_id",
+          "material_id",
+          "order_revision",
+          "settlement_id",
+          "settlement_version",
+          "rule_version",
+          "unit",
+          "planned_good_kg",
+          "planned_input_kg",
+          "good_kg",
+          "scrap_kg",
+          "consumed_kg",
+          "approved_at",
+          "decision_id",
+          "erp_message_id",
+          "mes_line_complete_message_id",
+          "mes_batch_message_ids"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "schema_version",
+    "export_kind",
+    "period",
+    "rows"
+  ],
+  "additionalProperties": false
+}
