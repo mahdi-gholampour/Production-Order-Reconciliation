@@ -1,6 +1,35 @@
 # Production Order Reconciliation
 
-Synthetic steel production orders, ERP–MES source lineage, and order-level settlement review. Order A is ready for approval after import. Order B has a good-output shortfall and a material-consumption variance.
+Review a steel production order before accepting it for period settlement. Production and materials reviewers compare ERP plans with eligible MES events, trace variances to the source records, and send an eligible order to a settlement supervisor for a versioned decision.
+
+[See the 32-second walkthrough](#from-import-to-settlement) · [Approved JSON](docs/showcase/accepted_actual.v1.json) · [Contracts and source lineage](docs/contracts.md)
+
+**Order A is eligible. Order B stays blocked.** In the same synthetic November 2026 run, B is **30 kg short** on good output against a **20 kg** limit, and **35 kg over** on consumption against a **31.5 kg** limit.
+
+[A before approval](docs/showcase/order-a-eligible.webp) · [B blocked on desktop](docs/showcase/order-b-blocked.webp) · [B blocked on mobile](docs/showcase/order-b-blocked-mobile.webp) · [A approved on mobile](docs/showcase/order-a-accepted-mobile.webp)
+
+![Actual exception queue showing both Order B cases, their observed and planned values, signed differences and policy limits](docs/showcase/queue-hero.webp)
+
+*Chromium capture on public commit `ae11895`, using the checked-in A and B fixtures and the synthetic steel-demo-v1 policy. [Full capture](docs/showcase/queue.webp) · [Mobile queue](docs/showcase/queue-mobile.webp)*
+
+## From import to settlement
+
+![Edited sequence of CLI import results and seven real browser states, from the exception queue to an eligible order, a blocked order and the approved export](docs/showcase/settlement-walkthrough.gif)
+
+*The 32-second GIF is an edited sequence of seven real Chromium states and an illustrated summary of actual CLI import receipts from the same run.* [Chapter captions](docs/showcase/settlement-walkthrough.gif.chapters.json)
+
+1. **Import.** Load the [ERP plan for A](reconciliation/fixtures/A/erp_order_lines.v1.csv) and [MES batch events](reconciliation/fixtures/A/mes_events.v1.jsonl), then the corresponding [ERP](reconciliation/fixtures/B/erp_order_lines.v1.csv) and [MES](reconciliation/fixtures/B/mes_events.v1.jsonl) evidence for B. [Import receipt summary](docs/showcase/input-receipts.webp) · [Raw receipts and hashes](docs/showcase/execution.json).
+2. **Compare.** [A is ready for approval](docs/showcase/order-a-eligible.webp). [B is blocked](docs/showcase/order-b-blocked-mobile.webp) with two open cases. Review the [original MES B1 receipt](docs/showcase/mes-b1.webp) and [A1's mixed-unit source](docs/showcase/mes-a1.webp).
+3. **Decide.** The simulated settlement supervisor logs a reason for accepting A. [Decision form](docs/showcase/controlled-decision.webp) · [Accepted v1](docs/showcase/order-a-accepted.webp) · [Export screen](docs/showcase/export-period.webp).
+4. **Export.** Download [`accepted_actual.v1.json`](docs/showcase/accepted_actual.v1.json). A v1 includes **985.000 kg good**, **30.000 kg scrap** and **1040.000 kg consumed**. It names ERP-A-1-10, A1, A2 and A-CLOSE. B is absent. Browser and CLI exports were byte-identical within this run.
+
+### Separate release evidence
+
+The earlier [independent acceptance captures](docs/demo-evidence.md) use additional evidence after the initial decisions at `fcbd1f1`. [A v2 after late MES evidence](docs/desktop-settlement.webp) has **995.000 kg** good output. [B after a corrective receipt](docs/mobile-correction.webp) has **993.000 kg** good output. Those are separate scenarios. The walkthrough above ends with A v1 and B still blocked.
+
+## Engineering boundaries
+
+This AI-assisted product was prepared for Mohammad Mahdi Gholampour’s portfolio. The walkthrough and browser/CLI comparison were performed in the Work/Codex evaluation. The product uses synthetic steel records, named simulated roles and versioned interchange files. It demonstrates data lineage and a controlled settlement contract. Live ERP/MES connections, actual financial posting, real operating policies and plant deployment are outside the demonstrated scope. [Project origin and component attribution](docs/provenance.md).
 
 ## Run locally
 
