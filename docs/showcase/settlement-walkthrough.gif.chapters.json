@@ -1,0 +1,50 @@
+[
+  {
+    "still": "input-receipts.webp",
+    "title": "Load the checked-in source files",
+    "caption": "Two ERP plans and five MES events were applied in the recorded run.",
+    "seconds": 4
+  },
+  {
+    "still": "queue.webp",
+    "title": "Imported ERP plans and MES facts",
+    "caption": "Fixtures A and B applied. The exception queue shows both variances on order B.",
+    "seconds": 4
+  },
+  {
+    "still": "order-a-eligible.webp",
+    "title": "Order A is eligible",
+    "caption": "985 kg good output. Both deltas are inside policy limits.",
+    "seconds": 4
+  },
+  {
+    "still": "order-b-blocked.webp",
+    "title": "Order B is blocked",
+    "caption": "Output is 30 kg short. Material consumption is 35 kg over plan.",
+    "seconds": 4
+  },
+  {
+    "still": "mes-b1.webp",
+    "title": "Open the MES source receipt",
+    "caption": "Trace order B to receipt MES:B1 and its recorded quantities.",
+    "seconds": 4
+  },
+  {
+    "still": "controlled-decision.webp",
+    "title": "Record the controlled decision for A",
+    "caption": "The simulated settlement supervisor records the reason.",
+    "seconds": 4
+  },
+  {
+    "still": "order-a-accepted.webp",
+    "title": "Accepted v1",
+    "caption": "Order A is approved. Order B stays out of the accepted export.",
+    "seconds": 4
+  },
+  {
+    "still": "export-period.webp",
+    "title": "Download the approved period export",
+    "caption": "accepted_actual.v1.json contains A v1 only and matches the CLI bytes.",
+    "seconds": 4
+  }
+]
